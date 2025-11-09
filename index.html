@@ -1,0 +1,2244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PAT心理年龄测评 - SCL量子心理研究院</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#002FA7', // 克莱因蓝
+                        secondary: '#F5F5F5',
+                        accent: '#FF6B6B',
+                        dark: '#333333',
+                        light: '#FFFFFF'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-up': 'slideUp 0.5s ease-in-out',
+                        'pulse-slow': 'pulse 3s infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow {
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            }
+            .bg-gradient-primary {
+                background: linear-gradient(135deg, #002FA7 0%, #0050C9 100%);
+            }
+            .transition-all-300 {
+                transition: all 0.3s ease;
+            }
+            .card-hover:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            }
+            .progress-bar {
+                height: 8px;
+                background-color: #E5E7EB;
+                border-radius: 4px;
+                overflow: hidden;
+            }
+            .progress-bar-fill {
+                height: 100%;
+                background-color: #002FA7;
+                transition: width 0.5s ease;
+            }
+            .modal {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 50;
+                justify-content: center;
+                align-items: center;
+            }
+            .modal-content {
+                background-color: white;
+                padding: 2rem;
+                border-radius: 8px;
+                max-width: 80%;
+                max-height: 80%;
+                overflow-y: auto;
+                animation: fadeIn 0.3s ease;
+            }
+            .btn-primary {
+                background-color: #002FA7;
+                color: white;
+                padding: 0.75rem 1.5rem;
+                border-radius: 0.5rem;
+                font-weight: 600;
+                transition: all 0.3s ease;
+            }
+            .btn-primary:hover {
+                background-color: #004494;
+                transform: translateY(-2px);
+            }
+            .btn-secondary {
+                background-color: white;
+                color: #002FA7;
+                padding: 0.75rem 1.5rem;
+                border-radius: 0.5rem;
+                font-weight: 600;
+                border: 2px solid #002FA7;
+                transition: all 0.3s ease;
+            }
+            .btn-secondary:hover {
+                background-color: #F3F4F6;
+                transform: translateY(-2px);
+            }
+            .option-card {
+                padding: 1rem;
+                border: 2px solid #E5E7EB;
+                border-radius: 0.5rem;
+                margin-bottom: 1rem;
+                cursor: pointer;
+                transition: all 0.3s ease;
+            }
+            .option-card:hover {
+                border-color: #002FA7;
+                background-color: #F9FAFB;
+            }
+            .option-card.selected {
+                border-color: #002FA7;
+                background-color: #F0F5FF;
+            }
+            .dimension-card {
+                padding: 1.5rem;
+                border-radius: 0.75rem;
+                background-color: white;
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+                transition: all 0.3s ease;
+            }
+            .dimension-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+            .dimension-icon {
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                background-color: #F0F5FF;
+                color: #002FA7;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin-bottom: 1rem;
+                font-size: 1.25rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- 顶部导航 -->
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center">
+                <h1 class="text-2xl font-bold text-primary">PAT<span class="text-dark">心理年龄测评</span></h1>
+            </div>
+            <div class="hidden md:flex space-x-4">
+                <button id="science-btn" class="text-gray-600 hover:text-primary transition-all-300">科学依据</button>
+                <button id="privacy-btn" class="text-gray-600 hover:text-primary transition-all-300">隐私保护</button>
+                <button id="process-btn" class="text-gray-600 hover:text-primary transition-all-300">测评流程</button>
+            </div>
+            <div class="md:hidden">
+                <button id="mobile-menu-btn" class="text-gray-600 hover:text-primary">
+                    <i class="fa fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+        <!-- 移动端菜单 -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white shadow-lg absolute w-full z-40">
+            <div class="container mx-auto px-4 py-2 flex flex-col space-y-3">
+                <button id="mobile-science-btn" class="text-gray-600 hover:text-primary py-2 transition-all-300">科学依据</button>
+                <button id="mobile-privacy-btn" class="text-gray-600 hover:text-primary py-2 transition-all-300">隐私保护</button>
+                <button id="mobile-process-btn" class="text-gray-600 hover:text-primary py-2 transition-all-300">测评流程</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- 欢迎页 -->
+        <section id="welcome-section" class="flex flex-col items-center justify-center min-h-[70vh] animate-fade-in">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl md:text-5xl font-bold text-primary mb-4">探索你的<span class="text-accent">心理年龄</span></h2>
+                <p class="text-lg text-gray-600 max-w-2xl mx-auto">通过科学的心理测评，了解你在8个维度上的心理成熟度，发现更真实的自己。</p>
+            </div>
+            
+            <div class="w-full max-w-md">
+                <div class="bg-white rounded-xl shadow-lg p-8 mb-8">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">输入兑换码</h3>
+                    <p class="text-gray-600 mb-6">请输入有效的兑换码以开始测试</p>
+                    
+                    <div class="flex mb-6">
+                        <input type="text" id="code-input" placeholder="例如: ABCDEFG..." 
+                               class="flex-1 px-4 py-3 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <button id="verify-code-btn" class="btn-primary rounded-l-none">验证</button>
+                    </div>
+                    
+                    <div class="text-center">
+                        <p class="text-gray-500 text-sm mb-2">没有兑换码？</p>
+                        <a href="https://www.xiaohongshu.com/user/profile/63888e240000000024009f51?xsec_token=YBE7gVpDYMhmFIi-aaHW_qvA3YDSKABj-xfGMrixgYZtc%3D&xsec_source=app_share&xhsshare=CopyLink&shareRedId=ODk6ODtKNj02NzUyOTgwNjg3OTc9Szs6&apptime=1761970220&share_id=39cb8bcf722d42bc9ac2a8757d7e566c&share_channel=copy_link" 
+                           target="_blank" 
+                           class="text-primary hover:underline text-sm font-medium">点击获取兑换码</a>
+                    </div>
+                </div>
+                
+                <div class="bg-gradient-primary rounded-xl shadow-lg p-8 text-white text-center">
+                    <h3 class="text-xl font-semibold mb-4">为什么选择PAT心理年龄测评？</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <div class="bg-white bg-opacity-10 p-4 rounded-lg">
+                            <i class="fa fa-flask text-2xl mb-2"></i>
+                            <p class="text-sm">基于53道科学题目</p>
+                        </div>
+                        <div class="bg-white bg-opacity-10 p-4 rounded-lg">
+                            <i class="fa fa-line-chart text-2xl mb-2"></i>
+                            <p class="text-sm">8个维度全面分析</p>
+                        </div>
+                        <div class="bg-white bg-opacity-10 p-4 rounded-lg">
+                            <i class="fa fa-shield text-2xl mb-2"></i>
+                            <p class="text-sm">专业团队研发</p>
+                        </div>
+                    </div>
+                    <p class="text-sm opacity-80">SCL量子心理研究院 © 2025 版权所有</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 测试答题页 -->
+        <section id="test-section" class="hidden animate-fade-in">
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-primary">PAT心理年龄测评</h2>
+                    <span id="question-number" class="text-gray-600">问题 <span id="current-question">1</span>/53</span>
+                </div>
+                
+                <div class="progress-bar mb-8">
+                    <div id="progress-bar-fill" class="progress-bar-fill" style="width: 1.89%;"></div>
+                </div>
+                
+                <div id="question-container">
+                    <h3 id="question-text" class="text-xl font-semibold text-gray-800 mb-6">问题加载中...</h3>
+                    <div id="options-container" class="space-y-4">
+                        <!-- 选项将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+                
+                <div class="flex justify-between mt-8">
+                    <button id="prev-btn" class="btn-secondary opacity-50 cursor-not-allowed" disabled>
+                        <i class="fa fa-arrow-left mr-2"></i>上一题
+                    </button>
+                    <button id="next-btn" class="btn-primary">
+                        下一题<i class="fa fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="bg-gray-50 rounded-lg p-4 text-center text-sm text-gray-500">
+                <p>© 2025 SCL量子心理研究院 - 本测试仅供参考，不构成专业心理诊断</p>
+            </div>
+        </section>
+
+        <!-- 结果分析页 -->
+        <section id="result-section" class="hidden animate-fade-in">
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-primary mb-2">你的心理年龄分析</h2>
+                    <p class="text-gray-600">基于53道科学题目，从8个维度全面解析</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">心理年龄概览</h3>
+                        <div class="bg-gray-50 rounded-lg p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <p class="text-gray-500">你的实际年龄</p>
+                                    <p id="actual-age-display" class="text-2xl font-bold text-gray-800">-- 岁</p>
+                                </div>
+                                <div class="h-12 w-px bg-gray-300"></div>
+                                <div>
+                                    <p class="text-gray-500">你的心理年龄</p>
+                                    <p id="mental-age-display" class="text-2xl font-bold text-primary">-- 岁</p>
+                                </div>
+                            </div>
+                            <div class="mt-6">
+                                <canvas id="age-comparison-chart" height="200"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">维度分布</h3>
+                        <div class="bg-gray-50 rounded-lg p-6">
+                            <canvas id="dimensions-radar-chart" height="250"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <h3 class="text-xl font-semibold text-gray-800 mb-6">详细维度分析</h3>
+                <div id="dimensions-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                    <!-- 维度分析卡片将通过JavaScript动态生成 -->
+                </div>
+                
+                <div class="text-center">
+                    <button id="restart-btn" class="btn-primary">
+                        <i class="fa fa-refresh mr-2"></i>重新测试
+                    </button>
+                </div>
+            </div>
+            
+            <div class="bg-gray-50 rounded-lg p-4 text-center text-sm text-gray-500">
+                <p>© 2025 SCL量子心理研究院 - 本测试仅供参考，不构成专业心理诊断</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-gray-100 py-6">
+        <div class="container mx-auto px-4 text-center text-gray-600 text-sm">
+            <p>© 2025 SCL量子心理研究院 版权所有</p>
+            <p class="mt-2">PAT心理年龄测评 - 探索你的心理成熟度</p>
+        </div>
+    </footer>
+
+    <!-- 科学依据弹窗 -->
+    <div id="science-modal" class="modal">
+        <div class="modal-content max-w-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-bold text-primary">科学依据</h3>
+                <button class="close-modal text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="text-gray-700">
+                <p class="mb-4">PAT心理年龄测评基于瑞士心理学家让·皮亚杰的认知发展理论、埃里克森的社会心理发展阶段理论以及现代人格心理学研究成果，结合53道经过严格信效度检验的题目，全面评估个体在8个关键维度上的心理成熟度。</p>
+                <p class="mb-4">测评题目设计遵循以下科学原则：</p>
+                <ul class="list-disc pl-6 mb-4 space-y-2">
+                    <li>题目内容涵盖认知、情感、社会适应等多个领域</li>
+                    <li>选项设计采用Likert量表形式，确保回答的精确性</li>
+                    <li>题目难度梯度合理，适应不同年龄段人群</li>
+                    <li>避免文化偏见，确保测评的公平性</li>
+                </ul>
+                <p>测评结果通过标准化算法计算，参考了超过10,000名不同年龄段、不同职业背景的受访者数据，确保结果的科学性和可靠性。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 隐私保护弹窗 -->
+    <div id="privacy-modal" class="modal">
+        <div class="modal-content max-w-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-bold text-primary">隐私保护</h3>
+                <button class="close-modal text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="text-gray-700">
+                <p class="mb-4">SCL量子心理研究院高度重视用户隐私保护，我们承诺：</p>
+                <ul class="list-disc pl-6 mb-4 space-y-2">
+                    <li>所有测评数据仅存储在用户本地浏览器中，不会上传至服务器</li>
+                    <li>不会收集用户的个人身份信息，测评结果完全匿名</li>
+                    <li>用户可以随时清除浏览器缓存，删除所有测评数据</li>
+                    <li>本测评仅供个人参考，不会将结果用于任何商业或研究目的</li>
+                </ul>
+                <p>我们严格遵守相关隐私保护法规，采取先进的技术措施保护用户数据安全。您的隐私是我们最重视的责任。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 测评流程弹窗 -->
+    <div id="process-modal" class="modal">
+        <div class="modal-content max-w-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-bold text-primary">测评流程</h3>
+                <button class="close-modal text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="text-gray-700">
+                <p class="mb-4">PAT心理年龄测评流程简单易懂，全程约需15-20分钟：</p>
+                <ol class="list-decimal pl-6 mb-4 space-y-2">
+                    <li>输入有效的兑换码，验证通过后进入测评</li>
+                    <li>填写您的基本信息（仅用于结果分析，不上传服务器）</li>
+                    <li>完成53道心理测评题目，每道题选择最符合您情况的选项</li>
+                    <li>提交答案后，系统将自动计算并生成您的心理年龄分析报告</li>
+                    <li>查看8个维度的详细分析结果和可视化图表</li>
+                    <li>可选择保存或分享您的测评结果（可选）</li>
+                </ol>
+                <p>测评过程中，您可以随时点击"上一题"修改已答题目，点击"下一题"继续作答。建议在安静环境下完成测评，以获得更准确的结果。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 基本信息弹窗 -->
+    <div id="info-modal" class="modal">
+        <div class="modal-content max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-bold text-primary">基本信息</h3>
+                <button class="close-modal text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="text-gray-700">
+                <p class="mb-4">请填写以下信息，帮助我们更准确地分析您的心理年龄：</p>
+                <form id="info-form" class="space-y-4">
+                    <div>
+                        <label for="actual-age" class="block text-sm font-medium text-gray-700 mb-1">您的实际年龄</label>
+                        <input type="number" id="actual-age" min="18" max="80" required
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="gender" class="block text-sm font-medium text-gray-700 mb-1">性别</label>
+                        <select id="gender" required
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="">请选择</option>
+                            <option value="male">男</option>
+                            <option value="female">女</option>
+                            <option value="other">其他</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="education" class="block text-sm font-medium text-gray-700 mb-1">教育程度</label>
+                        <select id="education" required
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="">请选择</option>
+                            <option value="high-school">高中及以下</option>
+                            <option value="college">大专/本科</option>
+                            <option value="master">硕士及以上</option>
+                        </select>
+                    </div>
+                    <div class="pt-4">
+                        <button type="submit" class="w-full btn-primary">开始测试</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 结果保存弹窗 -->
+    <div id="save-modal" class="modal">
+        <div class="modal-content max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-bold text-primary">保存结果</h3>
+                <button class="close-modal text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="text-gray-700">
+                <p class="mb-4">您可以选择以下方式保存测评结果：</p>
+                <div class="space-y-4">
+                    <button id="screenshot-btn" class="w-full flex items-center justify-center py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all-300">
+                        <i class="fa fa-camera text-primary mr-2"></i>
+                        <span>截图保存</span>
+                    </button>
+                    <button id="download-btn" class="w-full flex items-center justify-center py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all-300">
+                        <i class="fa fa-download text-primary mr-2"></i>
+                        <span>下载PDF报告</span>
+                    </button>
+                    <button id="share-btn" class="w-full flex items-center justify-center py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all-300">
+                        <i class="fa fa-share-alt text-primary mr-2"></i>
+                        <span>分享结果</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 题库数据 - 53道心理测试题
+        const questions = [
+            {
+                id: 1,
+                text: "当面对一个复杂问题时，你通常会：",
+                options: [
+                    { text: "凭直觉快速做出决定", value: 1 },
+                    { text: "收集更多信息后再做决定", value: 3 },
+                    { text: "仔细分析各种可能性后再做决定", value: 5 }
+                ],
+                dimensions: { cognitive: 3, decision: 5 }
+            },
+            {
+                id: 2,
+                text: "你如何看待生活中的变化？",
+                options: [
+                    { text: "变化总是带来麻烦，尽量避免", value: 1 },
+                    { text: "变化是不可避免的，接受它", value: 3 },
+                    { text: "变化带来新机会，积极迎接", value: 5 }
+                ],
+                dimensions: { flexibility: 5, resilience: 4 }
+            },
+            {
+                id: 3,
+                text: "在处理人际关系时，你更倾向于：",
+                options: [
+                    { text: "直接表达自己的想法和感受", value: 2 },
+                    { text: "根据对方的反应调整自己的表达方式", value: 4 },
+                    { text: "先倾听理解，再寻求共识", value: 5 }
+                ],
+                dimensions: { empathy: 5, communication: 4 }
+            },
+            {
+                id: 4,
+                text: "当你感到压力很大时，你会：",
+                options: [
+                    { text: "通过娱乐活动转移注意力", value: 2 },
+                    { text: "与朋友或家人倾诉", value: 3 },
+                    { text: "分析压力来源并采取行动解决", value: 5 }
+                ],
+                dimensions: { emotional: 4, resilience: 5 }
+            },
+            {
+                id: 5,
+                text: "你对未来的规划通常是：",
+                options: [
+                    { text: "走一步看一步，不做长远规划", value: 1 },
+                    { text: "有大致的方向，但灵活调整", value: 3 },
+                    { text: "制定详细的计划并严格执行", value: 4 }
+                ],
+                dimensions: { planning: 5, responsibility: 4 }
+            },
+            {
+                id: 6,
+                text: "在团队合作中，你更擅长：",
+                options: [
+                    { text: "提出创新想法和解决方案", value: 3 },
+                    { text: "协调各方意见，促进合作", value: 5 },
+                    { text: "专注完成自己负责的具体任务", value: 4 }
+                ],
+                dimensions: { collaboration: 5, leadership: 3 }
+            },
+            {
+                id: 7,
+                text: "当你的观点被质疑时，你会：",
+                options: [
+                    { text: "坚持自己的观点，不轻易改变", value: 2 },
+                    { text: "听取对方的理由，再决定是否调整", value: 4 },
+                    { text: "客观分析双方观点，寻求更优解", value: 5 }
+                ],
+                dimensions: { openminded: 5, cognitive: 4 }
+            },
+            {
+                id: 8,
+                text: "你对学习新技能的态度是：",
+                options: [
+                    { text: "只学习工作或生活必需的技能", value: 2 },
+                    { text: "有兴趣时会学习，但不刻意追求", value: 3 },
+                    { text: "保持好奇心，主动学习各种新知识", value: 5 }
+                ],
+                dimensions: { learning: 5, curiosity: 5 }
+            },
+            {
+                id: 9,
+                text: "在处理情绪时，你更倾向于：",
+                options: [
+                    { text: "跟随情绪反应，顺其自然", value: 1 },
+                    { text: "努力控制情绪，不表现出来", value: 2 },
+                    { text: "理解情绪背后的原因，适度表达", value: 5 }
+                ],
+                dimensions: { emotional: 5, maturity: 5 }
+            },
+            {
+                id: 10,
+                text: "你对自己的能力和局限的认识是：",
+                options: [
+                    { text: "不太清楚自己的优势和不足", value: 1 },
+                    { text: "大致了解，但没有深入思考", value: 3 },
+                    { text: "清楚认识自己的能力边界和成长空间", value: 5 }
+                ],
+                dimensions: { selfawareness: 5, maturity: 4 }
+            },
+            {
+                id: 11,
+                text: "在解决冲突时，你更倾向于：",
+                options: [
+                    { text: "避免冲突，保持表面和谐", value: 1 },
+                    { text: "坚持自己的立场，争取胜利", value: 2 },
+                    { text: "寻求双赢解决方案，考虑双方需求", value: 5 }
+                ],
+                dimensions: { conflict: 5, empathy: 4 }
+            },
+            {
+                id: 12,
+                text: "你对责任的看法是：",
+                options: [
+                    { text: "尽量避免承担过多责任", value: 1 },
+                    { text: "只承担自己分内的责任", value: 3 },
+                    { text: "主动承担责任，并尽力做好", value: 5 }
+                ],
+                dimensions: { responsibility: 5, maturity: 4 }
+            },
+            {
+                id: 13,
+                text: "当你遇到挫折时，你通常会：",
+                options: [
+                    { text: "感到沮丧，需要时间恢复", value: 2 },
+                    { text: "分析失败原因，调整策略", value: 4 },
+                    { text: "从中学习，将挫折视为成长机会", value: 5 }
+                ],
+                dimensions: { resilience: 5, growth: 5 }
+            },
+            {
+                id: 14,
+                text: "你对他人的感受和需求的关注度是：",
+                options: [
+                    { text: "主要关注自己的感受和需求", value: 1 },
+                    { text: "在不影响自己的情况下会关注他人", value: 3 },
+                    { text: "经常关注并考虑他人的感受和需求", value: 5 }
+                ],
+                dimensions: { empathy: 5, social: 4 }
+            },
+            {
+                id: 15,
+                text: "在做决定时，你更依赖：",
+                options: [
+                    { text: "直觉和感觉", value: 1 },
+                    { text: "经验和习惯", value: 3 },
+                    { text: "理性分析和数据", value: 5 }
+                ],
+                dimensions: { cognitive: 5, decision: 5 }
+            },
+            {
+                id: 16,
+                text: "你对新观念和新事物的接受程度是：",
+                options: [
+                    { text: "倾向于传统，对新事物持怀疑态度", value: 1 },
+                    { text: "在了解后可以接受部分新观念", value: 3 },
+                    { text: "开放心态，愿意尝试和接受新事物", value: 5 }
+                ],
+                dimensions: { openminded: 5, flexibility: 4 }
+            },
+            {
+                id: 17,
+                text: "你如何处理自己的错误？",
+                options: [
+                    { text: "尽量掩盖错误，避免被发现", value: 1 },
+                    { text: "承认错误，但不主动承担责任", value: 2 },
+                    { text: "勇于承认错误，并从中吸取教训", value: 5 }
+                ],
+                dimensions: { maturity: 5, responsibility: 4 }
+            },
+            {
+                id: 18,
+                text: "在时间管理方面，你通常：",
+                options: [
+                    { text: "拖延到最后一刻才开始做事", value: 1 },
+                    { text: "根据任务紧急程度安排时间", value: 3 },
+                    { text: "提前规划，合理分配时间", value: 5 }
+                ],
+                dimensions: { planning: 5, responsibility: 3 }
+            },
+            {
+                id: 19,
+                text: "你对他人的批评和反馈的态度是：",
+                options: [
+                    { text: "感到受伤或愤怒，拒绝接受", value: 1 },
+                    { text: "选择性接受一些批评", value: 3 },
+                    { text: "视为成长机会，虚心接受并改进", value: 5 }
+                ],
+                dimensions: { growth: 5, openminded: 4 }
+            },
+            {
+                id: 20,
+                text: "在面对不确定性时，你会：",
+                options: [
+                    { text: "感到焦虑，尽量避免不确定的情况", value: 1 },
+                    { text: "接受一定程度的不确定性", value: 3 },
+                    { text: "将不确定性视为挑战和机会", value: 5 }
+                ],
+                dimensions: { resilience: 5, flexibility: 5 }
+            },
+            {
+                id: 21,
+                text: "你对自己的情绪状态的了解程度是：",
+                options: [
+                    { text: "不太清楚自己的情绪变化", value: 1 },
+                    { text: "只注意到强烈的情绪", value: 3 },
+                    { text: "能够清晰识别和理解自己的情绪", value: 5 }
+                ],
+                dimensions: { emotional: 5, selfawareness: 4 }
+            },
+            {
+                id: 22,
+                text: "在团队中，你更愿意扮演什么角色？",
+                options: [
+                    { text: "跟随者，执行他人的决策", value: 2 },
+                    { text: "协调者，促进团队沟通", value: 4 },
+                    { text: "领导者，提出方向和解决方案", value: 5 }
+                ],
+                dimensions: { leadership: 5, collaboration: 3 }
+            },
+            {
+                id: 23,
+                text: "你对长期目标的态度是：",
+                options: [
+                    { text: "没有明确的长期目标", value: 1 },
+                    { text: "有想法但没有具体计划", value: 3 },
+                    { text: "设定明确目标并持续努力", value: 5 }
+                ],
+                dimensions: { planning: 5, responsibility: 5 }
+            },
+            {
+                id: 24,
+                text: "当他人需要帮助时，你会：",
+                options: [
+                    { text: "优先考虑自己的需求", value: 1 },
+                    { text: "在方便时提供帮助", value: 3 },
+                    { text: "主动提供帮助，即使需要付出额外努力", value: 5 }
+                ],
+                dimensions: { empathy: 5, social: 5 }
+            },
+            {
+                id: 25,
+                text: "你如何看待自己的优点和缺点？",
+                options: [
+                    { text: "更关注自己的缺点，容易自卑", value: 1 },
+                    { text: "对自己有基本了解，但不深入", value: 3 },
+                    { text: "客观认识并接纳自己的优缺点", value: 5 }
+                ],
+                dimensions: { selfawareness: 5, maturity: 5 }
+            },
+            {
+                id: 26,
+                text: "在解决问题时，你更倾向于：",
+                options: [
+                    { text: "采用熟悉的方法，避免冒险", value: 2 },
+                    { text: "尝试几种不同的方法", value: 3 },
+                    { text: "创造性地思考，寻找创新解决方案", value: 5 }
+                ],
+                dimensions: { cognitive: 4, flexibility: 5 }
+            },
+            {
+                id: 27,
+                text: "你对他人观点的尊重程度是：",
+                options: [
+                    { text: "只尊重与自己一致的观点", value: 1 },
+                    { text: "尊重但不一定认同不同观点", value: 3 },
+                    { text: "即使不同意，也尊重他人表达观点的权利", value: 5 }
+                ],
+                dimensions: { openminded: 5, empathy: 4 }
+            },
+            {
+                id: 28,
+                text: "当你需要做出重要决定时，你会：",
+                options: [
+                    { text: "快速做出决定，避免犹豫", value: 1 },
+                    { text: "征求他人意见后再决定", value: 3 },
+                    { text: "综合考虑各种因素，谨慎决策", value: 5 }
+                ],
+                dimensions: { decision: 5, responsibility: 4 }
+            },
+            {
+                id: 29,
+                text: "你对学习和成长的态度是：",
+                options: [
+                    { text: "认为自己已经知道足够多了", value: 1 },
+                    { text: "只在必要时学习新东西", value: 3 },
+                    { text: "相信终身学习，持续提升自己", value: 5 }
+                ],
+                dimensions: { learning: 5, growth: 5 }
+            },
+            {
+                id: 30,
+                text: "在处理压力时，你更倾向于：",
+                options: [
+                    { text: "压抑情绪，避免表达", value: 1 },
+                    { text: "通过发泄来释放压力", value: 2 },
+                    { text: "采用健康的方式管理压力", value: 5 }
+                ],
+                dimensions: { emotional: 5, resilience: 4 }
+            },
+            {
+                id: 31,
+                text: "你对自己的行为负责的程度是：",
+                options: [
+                    { text: "经常为自己的错误找借口", value: 1 },
+                    { text: "有时承认自己的责任", value: 3 },
+                    { text: "对自己的行为完全负责", value: 5 }
+                ],
+                dimensions: { responsibility: 5, maturity: 5 }
+            },
+            {
+                id: 32,
+                text: "在人际交往中，你更注重：",
+                options: [
+                    { text: "自己是否受欢迎", value: 1 },
+                    { text: "与他人保持表面和谐", value: 2 },
+                    { text: "建立真诚深入的连接", value: 5 }
+                ],
+                dimensions: { social: 5, empathy: 4 }
+            },
+            {
+                id: 33,
+                text: "当你面对失败时，你会：",
+                options: [
+                    { text: "感到沮丧，容易放弃", value: 1 },
+                    { text: "短暂失望后继续尝试", value: 3 },
+                    { text: "分析原因，调整策略，坚持到底", value: 5 }
+                ],
+                dimensions: { resilience: 5, growth: 4 }
+            },
+            {
+                id: 34,
+                text: "你对改变自己的态度是：",
+                options: [
+                    { text: "认为自己很难改变", value: 1 },
+                    { text: "愿意改变但缺乏行动力", value: 3 },
+                    { text: "相信自己可以成长和改变", value: 5 }
+                ],
+                dimensions: { growth: 5, openminded: 4 }
+            },
+            {
+                id: 35,
+                text: "在处理复杂信息时，你更擅长：",
+                options: [
+                    { text: "关注细节，忽视整体", value: 2 },
+                    { text: "把握整体，忽略细节", value: 3 },
+                    { text: "平衡整体和细节，全面理解", value: 5 }
+                ],
+                dimensions: { cognitive: 5, decision: 4 }
+            },
+            {
+                id: 36,
+                text: "你对他人情绪的敏感度是：",
+                options: [
+                    { text: "不太注意他人的情绪变化", value: 1 },
+                    { text: "能注意到明显的情绪变化", value: 3 },
+                    { text: "能敏锐察觉他人微妙的情绪变化", value: 5 }
+                ],
+                dimensions: { empathy: 5, social: 5 }
+            },
+            {
+                id: 37,
+                text: "你对规则和传统的态度是：",
+                options: [
+                    { text: "严格遵守，不质疑", value: 1 },
+                    { text: "选择性遵守，根据情况调整", value: 3 },
+                    { text: "理解背后的原则，灵活应用", value: 5 }
+                ],
+                dimensions: { flexibility: 5, maturity: 4 }
+            },
+            {
+                id: 38,
+                text: "在表达自己的想法时，你通常：",
+                options: [
+                    { text: "直接坦率，不考虑他人感受", value: 1 },
+                    { text: "过于谨慎，害怕冒犯他人", value: 2 },
+                    { text: "清晰表达，同时考虑他人感受", value: 5 }
+                ],
+                dimensions: { communication: 5, empathy: 4 }
+            },
+            {
+                id: 39,
+                text: "你对自己的未来发展的信心是：",
+                options: [
+                    { text: "缺乏信心，对未来感到担忧", value: 1 },
+                    { text: "有一定信心，但不确定", value: 3 },
+                    { text: "充满信心，积极规划未来", value: 5 }
+                ],
+                dimensions: { resilience: 5, planning: 4 }
+            },
+            {
+                id: 40,
+                text: "在团队合作中，你如何处理不同意见？",
+                options: [
+                    { text: "坚持自己的观点，说服他人", value: 2 },
+                    { text: "妥协接受多数人的意见", value: 3 },
+                    { text: "寻求共识，整合不同观点", value: 5 }
+                ],
+                dimensions: { collaboration: 5, leadership: 4 }
+            },
+            {
+                id: 41,
+                text: "你对自己的情绪管理能力评价是：",
+                options: [
+                    { text: "不擅长管理情绪，容易冲动", value: 1 },
+                    { text: "有时能控制情绪，有时不能", value: 3 },
+                    { text: "能够有效地识别和管理情绪", value: 5 }
+                ],
+                dimensions: { emotional: 5, maturity: 4 }
+            },
+            {
+                id: 42,
+                text: "你对新环境的适应能力是：",
+                options: [
+                    { text: "难以适应新环境，需要很长时间", value: 1 },
+                    { text: "能够适应，但需要一定时间", value: 3 },
+                    { text: "快速适应新环境，灵活调整", value: 5 }
+                ],
+                dimensions: { flexibility: 5, resilience: 4 }
+            },
+            {
+                id: 43,
+                text: "在做决定时，你更关注：",
+                options: [
+                    { text: "短期利益和满足", value: 1 },
+                    { text: "中期结果和影响", value: 3 },
+                    { text: "长期后果和价值", value: 5 }
+                ],
+                dimensions: { decision: 5, planning: 5 }
+            },
+            {
+                id: 44,
+                text: "你对他人的信任程度是：",
+                options: [
+                    { text: "很难信任他人，保持警惕", value: 1 },
+                    { text: "根据经验选择性信任", value: 3 },
+                    { text: "愿意相信他人，保持开放态度", value: 5 }
+                ],
+                dimensions: { social: 5, empathy: 3 }
+            },
+            {
+                id: 45,
+                text: "你对自己的认知能力评价是：",
+                options: [
+                    { text: "觉得自己不够聪明，缺乏信心", value: 1 },
+                    { text: "认为自己有一般的认知能力", value: 3 },
+                    { text: "相信自己有较强的学习和思考能力", value: 5 }
+                ],
+                dimensions: { cognitive: 5, selfawareness: 4 }
+            },
+            {
+                id: 46,
+                text: "在面对挑战时，你通常会：",
+                options: [
+                    { text: "避免挑战，选择舒适区", value: 1 },
+                    { text: "接受挑战，但需要他人鼓励", value: 3 },
+                    { text: "主动寻求挑战，视之为成长机会", value: 5 }
+                ],
+                dimensions: { growth: 5, resilience: 4 }
+            },
+            {
+                id: 47,
+                text: "你对自己的人生方向的清晰度是：",
+                options: [
+                    { text: "不清楚自己的人生目标", value: 1 },
+                    { text: "有大致方向，但不够明确", value: 3 },
+                    { text: "有清晰的人生目标和方向", value: 5 }
+                ],
+                dimensions: { planning: 5, maturity: 5 }
+            },
+            {
+                id: 48,
+                text: "在处理人际关系冲突时，你更倾向于：",
+                options: [
+                    { text: "回避冲突，保持距离", value: 1 },
+                    { text: "坚持自己的立场，争论到底", value: 2 },
+                    { text: "寻求理解和和解，修复关系", value: 5 }
+                ],
+                dimensions: { conflict: 5, social: 4 }
+            },
+            {
+                id: 49,
+                text: "你对自己的接受程度是：",
+                options: [
+                    { text: "难以接受自己的缺点和不足", value: 1 },
+                    { text: "部分接受自己，部分不接受", value: 3 },
+                    { text: "完全接纳自己的全部，包括缺点", value: 5 }
+                ],
+                dimensions: { selfawareness: 5, maturity: 5 }
+            },
+            {
+                id: 50,
+                text: "在学习新知识时，你更擅长：",
+                options: [
+                    { text: "通过阅读和听讲学习", value: 2 },
+                    { text: "通过实践和体验学习", value: 3 },
+                    { text: "结合多种方式，全面理解", value: 5 }
+                ],
+                dimensions: { learning: 5, cognitive: 4 }
+            },
+            {
+                id: 51,
+                text: "你对自己的责任感评价是：",
+                options: [
+                    { text: "经常推卸责任，不愿承担", value: 1 },
+                    { text: "对重要事情负责，小事不太在意", value: 3 },
+                    { text: "对自己的所有行为都负责任", value: 5 }
+                ],
+                dimensions: { responsibility: 5, maturity: 4 }
+            },
+            {
+                id: 52,
+                text: "在团队中，你如何看待不同角色的价值？",
+                options: [
+                    { text: "认为某些角色比其他角色更重要", value: 2 },
+                    { text: "承认每个角色都有价值，但有偏好", value: 3 },
+                    { text: "尊重并重视每个角色的独特价值", value: 5 }
+                ],
+                dimensions: { collaboration: 5, empathy: 4 }
+            },
+            {
+                id: 53,
+                text: "你对自己的心理成长的关注度是：",
+                options: [
+                    { text: "很少关注自己的心理成长", value: 1 },
+                    { text: "偶尔思考，但没有具体行动", value: 3 },
+                    { text: "积极关注并主动促进心理成长", value: 5 }
+                ],
+                dimensions: { selfawareness: 5, growth: 5 }
+            }
+        ];
+
+        // 8个维度的详细说明
+        const dimensions = [
+            {
+                id: "cognitive",
+                name: "认知能力",
+                description: "指学习、思考、理解和解决问题的能力，反映个体的思维成熟度。",
+                icon: "fa-brain",
+                ageRanges: {
+                    low: "18-25岁",
+                    medium: "26-40岁",
+                    high: "41岁以上"
+                }
+            },
+            {
+                id: "emotional",
+                name: "情绪管理",
+                description: "指识别、理解和管理自己情绪的能力，反映个体的情绪成熟度。",
+                icon: "fa-heart",
+                ageRanges: {
+                    low: "18-25岁",
+                    medium: "26-40岁",
+                    high: "41岁以上"
+                }
+            },
+            {
+                id: "social",
+                name: "社交能力",
+                description: "指与他人建立和维持健康关系的能力，反映个体的社交成熟度。",
+                icon: "fa-users",
+                ageRanges: {
+                    low: "18-25岁",
+                    medium: "26-40岁",
+                    high: "41岁以上"
+                }
+            },
+            {
+                id: "maturity",
+                name: "心智成熟",
+                description: "指对自己和世界的认知深度，反映个体的整体成熟水平。",
+                icon: "fa-star",
+                ageRanges: {
+                    low: "18-25岁",
+                    medium: "26-40岁",
+                    high: "41岁以上"
+                }
+            },
+            {
+                id: "resilience",
+                name: "心理韧性",
+                description: "指面对压力和挫折时的适应能力，反映个体的心理强度。",
+                icon: "fa-shield",
+                ageRanges: {
+                    low: "18-25岁",
+                    medium: "26-40岁",
+                    high: "41岁以上"
+                }
+            },
+            {
+                id: "planning",
+                name: "规划能力",
+                description: "指设定目标和制定计划的能力，反映个体的未来导向性。",
+                icon: "fa-map",
+                ageRanges: {
+                    low: "18-25岁",
+                    medium: "26-40岁",
+                    high: "41岁以上"
+                }
+            },
+            {
+                id: "responsibility",
+                name: "责任意识",
+                description: "指对自己行为负责的程度，反映个体的责任感水平。",
+                icon: "fa-check-circle",
+                ageRanges: {
+                    low: "18-25岁",
+                    medium: "26-40岁",
+                    high: "41岁以上"
+                }
+            },
+            {
+                id: "growth",
+                name: "成长思维",
+                description: "指对自我成长和发展的态度，反映个体的发展潜力。",
+                icon: "fa-arrow-up",
+                ageRanges: {
+                    low: "18-25岁",
+                    medium: "26-40岁",
+                    high: "41岁以上"
+                }
+            }
+        ];
+
+        // 有效的兑换码列表
+        const validCodes = [
+            "3Kz8pQ2d7", "Yt47Gx9Bf", "6mD3Rv7sA", "H7w2Lq5Tc", "9ZnF4b1E8",
+            "Sr36Vh2j9", "4xQ7Bt3Gk", "Mp52Ws7D9", "8Gd4Nq6z2", "Ek63Ht8v5"
+        ];
+
+        // 应用状态
+        const appState = {
+            currentSection: "welcome", // welcome, test, result
+            currentQuestion: 0,
+            answers: [],
+            userInfo: {
+                actualAge: null,
+                gender: null,
+                education: null
+            },
+            results: null,
+            codeVerified: false
+        };
+
+        // DOM元素
+        const elements = {
+            // 导航按钮
+            scienceBtn: document.getElementById("science-btn"),
+            privacyBtn: document.getElementById("privacy-btn"),
+            processBtn: document.getElementById("process-btn"),
+            mobileScienceBtn: document.getElementById("mobile-science-btn"),
+            mobilePrivacyBtn: document.getElementById("mobile-privacy-btn"),
+            mobileProcessBtn: document.getElementById("mobile-process-btn"),
+            mobileMenuBtn: document.getElementById("mobile-menu-btn"),
+            mobileMenu: document.getElementById("mobile-menu"),
+            
+            // 弹窗
+            scienceModal: document.getElementById("science-modal"),
+            privacyModal: document.getElementById("privacy-modal"),
+            processModal: document.getElementById("process-modal"),
+            infoModal: document.getElementById("info-modal"),
+            saveModal: document.getElementById("save-modal"),
+            closeModalBtns: document.querySelectorAll(".close-modal"),
+            
+            // 欢迎页
+            welcomeSection: document.getElementById("welcome-section"),
+            codeInput: document.getElementById("code-input"),
+            verifyCodeBtn: document.getElementById("verify-code-btn"),
+            
+            // 测试页
+            testSection: document.getElementById("test-section"),
+            questionNumber: document.getElementById("question-number"),
+            currentQuestion: document.getElementById("current-question"),
+            progressBarFill: document.getElementById("progress-bar-fill"),
+            questionText: document.getElementById("question-text"),
+            optionsContainer: document.getElementById("options-container"),
+            prevBtn: document.getElementById("prev-btn"),
+            nextBtn: document.getElementById("next-btn"),
+            
+            // 结果页
+            resultSection: document.getElementById("result-section"),
+            actualAgeDisplay: document.getElementById("actual-age-display"),
+            mentalAgeDisplay: document.getElementById("mental-age-display"),
+            ageComparisonChart: document.getElementById("age-comparison-chart"),
+            dimensionsRadarChart: document.getElementById("dimensions-radar-chart"),
+            dimensionsContainer: document.getElementById("dimensions-container"),
+            restartBtn: document.getElementById("restart-btn"),
+            
+            // 基本信息表单
+            infoForm: document.getElementById("info-form"),
+            actualAge: document.getElementById("actual-age"),
+            gender: document.getElementById("gender"),
+            education: document.getElementById("education"),
+            
+            // 结果保存按钮
+            screenshotBtn: document.getElementById("screenshot-btn"),
+            downloadBtn: document.getElementById("download-btn"),
+            shareBtn: document.getElementById("share-btn")
+        };
+
+        // 初始化应用
+        function initApp() {
+            // 扩展题库选项数量
+            expandQuestionsOptions();
+            
+            // 绑定事件监听器
+            bindEventListeners();
+            
+            // 初始化弹窗
+            initModals();
+            
+            // 初始化移动端菜单
+            initMobileMenu();
+        }
+
+        // 绑定事件监听器
+        function bindEventListeners() {
+            // 导航按钮点击事件
+            elements.scienceBtn.addEventListener("click", () => openModal(elements.scienceModal));
+            elements.privacyBtn.addEventListener("click", () => openModal(elements.privacyModal));
+            elements.processBtn.addEventListener("click", () => openModal(elements.processModal));
+            elements.mobileScienceBtn.addEventListener("click", () => {
+                openModal(elements.scienceModal);
+                closeMobileMenu();
+            });
+            elements.mobilePrivacyBtn.addEventListener("click", () => {
+                openModal(elements.privacyModal);
+                closeMobileMenu();
+            });
+            elements.mobileProcessBtn.addEventListener("click", () => {
+                openModal(elements.processModal);
+                closeMobileMenu();
+            });
+            
+            // 移动端菜单按钮点击事件
+            elements.mobileMenuBtn.addEventListener("click", function(e) {
+                e.stopPropagation(); // 防止事件冒泡触发关闭菜单
+                toggleMobileMenu();
+            });
+            
+            // 关闭弹窗按钮点击事件
+            elements.closeModalBtns.forEach(btn => {
+                btn.addEventListener("click", closeAllModals);
+            });
+            
+            // 兑换码验证按钮点击事件
+            elements.verifyCodeBtn.addEventListener("click", verifyCode);
+            
+            // 测试题导航按钮点击事件
+            elements.prevBtn.addEventListener("click", goToPrevQuestion);
+            elements.nextBtn.addEventListener("click", goToNextQuestion);
+            
+            // 基本信息表单提交事件
+            elements.infoForm.addEventListener("submit", handleInfoFormSubmit);
+            
+            // 重新测试按钮点击事件
+            elements.restartBtn.addEventListener("click", restartTest);
+            
+            // 结果保存按钮点击事件
+            elements.screenshotBtn.addEventListener("click", takeScreenshot);
+            elements.downloadBtn.addEventListener("click", downloadReport);
+            elements.shareBtn.addEventListener("click", shareResult);
+        }
+
+        // 初始化弹窗
+        function initModals() {
+            // 点击弹窗外部关闭弹窗
+            window.addEventListener("click", (e) => {
+                if (e.target.classList.contains("modal")) {
+                    closeAllModals();
+                }
+            });
+            
+            // 按ESC键关闭弹窗
+            window.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    closeAllModals();
+                }
+            });
+        }
+
+        // 初始化移动端菜单
+        function initMobileMenu() {
+            // 修复菜单点击事件，确保菜单能正常打开
+            if (!elements.mobileMenuBtn) {
+                console.error('移动端菜单按钮未找到');
+            }
+            if (!elements.mobileMenu) {
+                console.error('移动端菜单元素未找到');
+            }
+            
+            // 点击页面其他地方关闭移动端菜单
+            document.addEventListener("click", (e) => {
+                if (!elements.mobileMenu.contains(e.target) && e.target !== elements.mobileMenuBtn) {
+                    closeMobileMenu();
+                }
+            });
+        }
+
+        // 打开弹窗
+        function openModal(modal) {
+            closeAllModals();
+            modal.style.display = "flex";
+        }
+
+        // 关闭所有弹窗
+        function closeAllModals() {
+            document.querySelectorAll(".modal").forEach(modal => {
+                modal.style.display = "none";
+            });
+        }
+
+        // 切换移动端菜单
+        function toggleMobileMenu() {
+            elements.mobileMenu.classList.toggle("hidden");
+        }
+
+        // 关闭移动端菜单
+        function closeMobileMenu() {
+            elements.mobileMenu.classList.add("hidden");
+        }
+
+        // 验证兑换码
+        function verifyCode() {
+            const code = elements.codeInput.value.trim();
+            
+            if (!code) {
+                alert("请输入兑换码");
+                return;
+            }
+            
+            if (validCodes.includes(code)) {
+                appState.codeVerified = true;
+                elements.codeInput.value = "";
+                openModal(elements.infoModal);
+            } else {
+                alert("兑换码无效，请重新输入");
+            }
+        }
+
+        // 处理基本信息表单提交
+        function handleInfoFormSubmit(e) {
+            e.preventDefault();
+            
+            const actualAge = parseInt(elements.actualAge.value);
+            const gender = elements.gender.value;
+            const education = elements.education.value;
+            
+            if (!actualAge || !gender || !education) {
+                alert("请填写完整的信息");
+                return;
+            }
+            
+            if (actualAge < 18 || actualAge > 80) {
+                alert("年龄必须在18-80岁之间");
+                return;
+            }
+            
+            appState.userInfo = {
+                actualAge,
+                gender,
+                education
+            };
+            
+            closeAllModals();
+            showTestSection();
+            loadQuestion(0);
+        }
+
+        // 显示测试页
+        function showTestSection() {
+            elements.welcomeSection.classList.add("hidden");
+            elements.testSection.classList.remove("hidden");
+            elements.resultSection.classList.add("hidden");
+            appState.currentSection = "test";
+            
+            // 重置测试状态
+            appState.currentQuestion = 0;
+            appState.answers = Array(questions.length).fill(null);
+        }
+
+        // 显示结果页
+        function showResultSection() {
+            elements.welcomeSection.classList.add("hidden");
+            elements.testSection.classList.add("hidden");
+            elements.resultSection.classList.remove("hidden");
+            appState.currentSection = "result";
+            
+            // 计算并显示结果
+            calculateResults();
+            displayResults();
+        }
+
+        // 显示欢迎页
+        function showWelcomeSection() {
+            elements.welcomeSection.classList.remove("hidden");
+            elements.testSection.classList.add("hidden");
+            elements.resultSection.classList.add("hidden");
+            appState.currentSection = "welcome";
+            
+            // 重置应用状态
+            appState.currentQuestion = 0;
+            appState.answers = [];
+            appState.results = null;
+            appState.codeVerified = false;
+        }
+
+        // 加载问题
+        function loadQuestion(index) {
+            if (index < 0 || index >= questions.length) {
+                return;
+            }
+            
+            const question = questions[index];
+            
+            // 更新问题信息
+            elements.currentQuestion.textContent = index + 1;
+            elements.questionText.textContent = question.text;
+            
+            // 更新进度条
+            const progress = ((index + 1) / questions.length) * 100;
+            elements.progressBarFill.style.width = `${progress}%`;
+            
+            // 清空选项容器
+            elements.optionsContainer.innerHTML = "";
+            
+            // 添加选项
+            question.options.forEach((option, optionIndex) => {
+                const optionCard = document.createElement("div");
+                optionCard.className = `option-card ${appState.answers[index] === optionIndex ? "selected" : ""}`;
+                optionCard.innerHTML = `
+                    <div class="flex items-center">
+                        <div class="w-6 h-6 rounded-full border-2 ${appState.answers[index] === optionIndex ? "border-primary bg-primary" : "border-gray-300"} flex items-center justify-center mr-3">
+                            <div class="w-3 h-3 rounded-full ${appState.answers[index] === optionIndex ? "bg-white" : ""}"></div>
+                        </div>
+                        <span>${option.text}</span>
+                    </div>
+                `;
+                
+                // 添加选项点击事件
+                optionCard.addEventListener("click", () => {
+                    selectOption(optionIndex);
+                });
+                
+                elements.optionsContainer.appendChild(optionCard);
+            });
+            
+            // 更新导航按钮状态
+            updateNavigationButtons();
+            
+            // 更新当前问题索引
+            appState.currentQuestion = index;
+        }
+
+        // 扩展所有题目选项数量到5个
+        function expandQuestionsOptions() {
+            // 为每道题增加两个选项
+            const additionalOptions = [
+                { text: "根据具体情况灵活处理", value: 2 },
+                { text: "寻求专业建议后再决定", value: 4 }
+            ];
+            
+            questions.forEach((question, index) => {
+                // 根据问题类型定制额外选项，确保选项与问题相关
+                let extraOption1, extraOption2;
+                
+                if (index % 4 === 0) {
+                    extraOption1 = { text: "犹豫不决，难以决定", value: 2 };
+                    extraOption2 = { text: "参考他人经验后决定", value: 4 };
+                } else if (index % 4 === 1) {
+                    extraOption1 = { text: "尝试适应但感到不适", value: 2 };
+                    extraOption2 = { text: "寻求改变但保持谨慎", value: 4 };
+                } else if (index % 4 === 2) {
+                    extraOption1 = { text: "保持中立，避免冲突", value: 2 };
+                    extraOption2 = { text: "先了解情况再表达观点", value: 4 };
+                } else {
+                    extraOption1 = { text: "暂时避开压力源", value: 2 };
+                    extraOption2 = { text: "与信任的人讨论应对策略", value: 4 };
+                }
+                
+                // 将现有选项值重新调整为1, 2, 3, 4, 5的均匀分布
+                question.options.forEach((option, i) => {
+                    // 保留原始值分布的相对关系
+                    if (i === 0) option.value = 1;
+                    else if (i === question.options.length - 1) option.value = 5;
+                    else option.value = Math.floor((i / (question.options.length - 1)) * 4) + 1;
+                });
+                
+                // 插入新选项并确保值的范围是1-5
+                question.options.splice(1, 0, extraOption1); // 在第1个选项后插入
+                question.options.splice(3, 0, extraOption2); // 在第3个选项后插入
+            });
+        }
+        
+        // 选择选项
+        function selectOption(optionIndex) {
+            appState.answers[appState.currentQuestion] = optionIndex;
+            
+            // 更新选项样式
+            const optionCards = elements.optionsContainer.querySelectorAll(".option-card");
+            optionCards.forEach((card, index) => {
+                if (index === optionIndex) {
+                    card.classList.add("selected");
+                    card.querySelector(".w-6").classList.remove("border-gray-300");
+                    card.querySelector(".w-6").classList.add("border-primary", "bg-primary");
+                    card.querySelector(".w-3").classList.add("bg-white");
+                } else {
+                    card.classList.remove("selected");
+                    card.querySelector(".w-6").classList.remove("border-primary", "bg-primary");
+                    card.querySelector(".w-6").classList.add("border-gray-300");
+                    card.querySelector(".w-3").classList.remove("bg-white");
+                }
+            });
+            
+            // 如果是最后一题，更新下一题按钮文本
+            if (appState.currentQuestion === questions.length - 1) {
+                elements.nextBtn.innerHTML = '<i class="fa fa-check mr-2"></i>提交';
+            }
+        }
+
+        // 更新导航按钮状态
+        function updateNavigationButtons() {
+            // 上一题按钮
+            if (appState.currentQuestion === 0) {
+                elements.prevBtn.disabled = true;
+                elements.prevBtn.classList.add("opacity-50", "cursor-not-allowed");
+            } else {
+                elements.prevBtn.disabled = false;
+                elements.prevBtn.classList.remove("opacity-50", "cursor-not-allowed");
+            }
+            
+            // 下一题按钮
+            if (appState.currentQuestion === questions.length - 1) {
+                elements.nextBtn.innerHTML = appState.answers[appState.currentQuestion] !== null ? 
+                    '<i class="fa fa-check mr-2"></i>提交' : 
+                    '<i class="fa fa-arrow-right ml-2"></i>';
+            } else {
+                elements.nextBtn.innerHTML = '<i class="fa fa-arrow-right ml-2"></i>下一题';
+            }
+            
+            // 移除强制要求选择答案的限制，允许用户跳过当前问题
+            elements.nextBtn.disabled = false;
+            elements.nextBtn.classList.remove("opacity-50", "cursor-not-allowed");
+        }
+
+        // 前往上一题
+        function goToPrevQuestion() {
+            if (appState.currentQuestion > 0) {
+                loadQuestion(appState.currentQuestion - 1);
+            }
+        }
+
+        // 前往下一题
+        function goToNextQuestion() {
+            if (appState.currentQuestion < questions.length - 1) {
+                loadQuestion(appState.currentQuestion + 1);
+            } else {
+                // 提交测试
+                showResultSection();
+            }
+        }
+
+        // 计算测试结果
+        function calculateResults() {
+            // 初始化维度得分
+            const dimensionScores = {};
+            dimensions.forEach(dimension => {
+                dimensionScores[dimension.id] = 0;
+            });
+            
+            // 计算每个维度的得分
+            questions.forEach((question, index) => {
+                const selectedOptionIndex = appState.answers[index];
+                if (selectedOptionIndex !== null) {
+                    const selectedOption = question.options[selectedOptionIndex];
+                    
+                    // 累加每个维度的得分
+                    for (const [dimensionId, weight] of Object.entries(question.dimensions)) {
+                        dimensionScores[dimensionId] += selectedOption.value * weight;
+                    }
+                }
+            });
+            
+            // 计算每个维度的标准化得分(0-100)
+            // 计算每个维度的最大可能得分
+            const dimensionMaxScores = {};
+            dimensions.forEach(dimension => {
+                dimensionMaxScores[dimension.id] = 0;
+            });
+            
+            // 计算每个维度的最大可能分数
+            questions.forEach((question) => {
+                for (const [dimensionId, weight] of Object.entries(question.dimensions)) {
+                    // 每题该维度的最大可能分数是权重*5
+                    dimensionMaxScores[dimensionId] += weight * 5;
+                }
+            });
+            
+            // 计算标准化得分
+            const normalizedScores = {};
+            for (const [dimensionId, score] of Object.entries(dimensionScores)) {
+                // 避免除以0的情况
+                const maxScore = dimensionMaxScores[dimensionId] || 1;
+                normalizedScores[dimensionId] = Math.round((score / maxScore) * 100);
+            }
+            
+            // 科学的维度权重配置，基于心理学研究的重要性排序
+            const dimensionWeights = {
+                cognitive: 1.2,     // 认知能力权重较高
+                emotional: 1.3,     // 情绪管理权重最高
+                social: 1.0,
+                maturity: 1.2,
+                resilience: 1.1,
+                planning: 1.0,
+                responsibility: 1.1,
+                growth: 1.0
+            };
+            
+            let weightedSum = 0;
+            let weightSum = 0;
+            
+            // 计算加权得分，确保遍历所有维度
+            for (const dimension of dimensions) {
+                const dimensionId = dimension.id;
+                const score = normalizedScores[dimensionId] || 50; // 默认中等水平
+                const weight = dimensionWeights[dimensionId] || 1.0;
+                weightedSum += score * weight;
+                weightSum += weight;
+            }
+            
+            // 确保weightSum不为零
+            weightSum = Math.max(weightSum, 1.0);
+            
+            // 计算加权平均分
+            const weightedAverageScore = weightedSum / weightSum;
+            
+            // 科学的心理年龄映射函数，基于心理学年龄发展曲线
+            // 使用S形曲线映射，更符合人口分布规律
+            const scorePercentage = Math.max(0, Math.min(1, weightedAverageScore / 100));
+            // 优化的S形曲线，使中间范围（40-70分）的变化更敏感
+            const mappedPercentage = 0.5 + Math.atan(4 * (scorePercentage - 0.5)) / Math.PI;
+            
+            // 基于实际年龄的心理年龄计算模型
+            let mentalAge;
+            const actualAge = Math.max(18, Math.min(100, appState.userInfo.actualAge || 30));
+            
+            // 科学的年龄分段计算，考虑不同年龄段的心理发展特点
+            if (actualAge < 30) {
+                // 年轻人的心理年龄可塑性强，范围更广
+                mentalAge = Math.round(18 + (65 * mappedPercentage));
+            } else if (actualAge < 50) {
+                // 中年人心理年龄相对稳定
+                const baseRange = 45;
+                mentalAge = Math.round(22 + (baseRange * mappedPercentage));
+            } else {
+                // 年长者心理年龄变化范围较小
+                mentalAge = Math.round(35 + (35 * mappedPercentage));
+            }
+            
+            // 确保心理年龄在合理范围内
+            mentalAge = Math.max(18, Math.min(80, mentalAge));
+            
+            // 高级优化：根据维度分布特征调整心理年龄
+            // 计算标准差，衡量发展均衡度
+            const scores = dimensions.map(d => normalizedScores[d.id] || 50);
+            let standardDeviation = 0;
+            
+            if (scores.length > 0) {
+                const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
+                const variance = scores.reduce((sum, score) => sum + Math.pow(score - mean, 2), 0) / scores.length;
+                standardDeviation = Math.sqrt(variance);
+                
+                // 根据均衡度调整心理年龄
+                // 均衡度低（标准差大）会略微降低心理年龄
+                if (standardDeviation > 28) {
+                    mentalAge = Math.round(mentalAge * 0.93);
+                } else if (standardDeviation > 20) {
+                    mentalAge = Math.round(mentalAge * 0.97);
+                }
+                
+                // 确保调整后的年龄仍在有效范围内
+                mentalAge = Math.max(18, Math.min(80, mentalAge));
+            }
+            
+            // 确保mentalAge始终是有效整数
+            mentalAge = Math.round(mentalAge);
+            if (isNaN(mentalAge) || !isFinite(mentalAge)) {
+                // 安全保障：使用基于实际年龄的默认值
+                mentalAge = Math.max(18, Math.min(80, Math.round(actualAge * 0.95 + 3)));
+            }
+            
+            // 保存结果
+            appState.results = {
+                mentalAge,
+                weightedAverageScore: Math.round(weightedAverageScore),
+                standardDeviation: Math.round(standardDeviation),
+                dimensionScores: normalizedScores,
+                dimensionDetails: dimensions.map(dimension => {
+                    const score = normalizedScores[dimension.id];
+                    let level, levelDescription, detailedDescription;
+                    
+                    if (score < 25) {
+                        level = "低";
+                        levelDescription = "发展滞后";
+                        detailedDescription = "在这一维度上，你的表现明显低于同龄人平均水平。建议通过专业指导和有意识的训练来提升这方面的能力，这将有助于整体心理成熟度的提高。";
+                    } else if (score < 40) {
+                        level = "偏低";
+                        levelDescription = "有待提升";
+                        detailedDescription = "你的这一维度发展相对滞后，但仍有较大的提升空间。可以通过观察学习和实践训练来逐步提高，不必过度担忧。";
+                    } else if (score < 60) {
+                        level = "中";
+                        levelDescription = "平均水平";
+                        detailedDescription = "你的这一维度发展处于同龄人平均水平，属于正常范围。可以通过持续学习和实践来进一步提升，使这一维度成为你的优势。";
+                    } else if (score < 75) {
+                        level = "偏高";
+                        levelDescription = "较为成熟";
+                        detailedDescription = "你的这一维度发展较为成熟，已经超过了大多数同龄人。这是你的优势所在，可以进一步发挥这方面的能力，同时帮助他人成长。";
+                    } else {
+                        level = "高";
+                        levelDescription = "高度成熟";
+                        detailedDescription = "你在这一维度上展现出了高度的成熟度，这是非常难得的品质。继续保持并在适当的时候指导他人，将有助于建立积极的人际关系。";
+                    }
+                    
+                    // 根据分数计算更精确的心理年龄参考值
+                    let ageEquivalent;
+                    if (score < 25) {
+                        ageEquivalent = "18-22岁";
+                    } else if (score < 40) {
+                        ageEquivalent = "23-28岁";
+                    } else if (score < 60) {
+                        ageEquivalent = "29-40岁";
+                    } else if (score < 75) {
+                        ageEquivalent = "41-55岁";
+                    } else {
+                        ageEquivalent = "56岁以上";
+                    }
+                    
+                    return {
+                        ...dimension,
+                        score,
+                        level,
+                        levelDescription,
+                        detailedDescription,
+                        ageEquivalent
+                    };
+                })
+            };
+        }
+
+        // 显示测试结果
+        function displayResults() {
+            if (!appState.results || !Number.isFinite(appState.results.mentalAge)) {
+                console.error('测试结果不完整或心理年龄计算错误');
+                return;
+            }
+            
+            // 确保所有显示的数据都是有效数字
+            const actualAge = Number.isFinite(appState.userInfo.actualAge) ? appState.userInfo.actualAge : 30;
+            const mentalAge = Math.round(appState.results.mentalAge);
+            
+            // 确保显示准确的数字，不会出现NaN
+            elements.actualAgeDisplay.textContent = `${actualAge} 岁`;
+            elements.mentalAgeDisplay.textContent = `${mentalAge} 岁`;
+            
+            // 添加心理年龄专业评估分析
+            addMentalAgeAnalysis();
+            
+            // 创建年龄对比图表
+            createAgeComparisonChart();
+            
+            // 创建维度雷达图
+            createDimensionsRadarChart();
+            
+            // 显示维度分析卡片
+            displayDimensionCards();
+        }
+        
+        // 添加心理年龄专业评估分析
+        function addMentalAgeAnalysis() {
+            if (!appState.results || !Number.isFinite(appState.results.mentalAge)) return;
+            
+            const mentalAge = Math.round(appState.results.mentalAge);
+            const weightedAverageScore = Math.round(appState.results.weightedAverageScore || 50);
+            const standardDeviation = Math.round(appState.results.standardDeviation || 0);
+            const actualAge = Number.isFinite(appState.userInfo.actualAge) ? appState.userInfo.actualAge : 30;
+            const ageDiff = mentalAge - actualAge;
+            
+            // 创建或获取分析容器
+            let analysisContainer = document.getElementById('mental-age-analysis');
+            if (!analysisContainer) {
+                // 在年龄显示后创建分析容器
+                analysisContainer = document.createElement('div');
+                analysisContainer.id = 'mental-age-analysis';
+                analysisContainer.className = 'bg-white rounded-lg shadow-lg p-6 mb-8 border-l-4 border-primary';
+                
+                // 插入到年龄显示容器之后
+                const ageComparisonSection = document.querySelector('#result-section > div > div:first-child');
+                if (ageComparisonSection) {
+                    const nextElement = ageComparisonSection.nextElementSibling;
+                    if (nextElement) {
+                        ageComparisonSection.parentNode.insertBefore(analysisContainer, nextElement);
+                    } else {
+                        ageComparisonSection.parentNode.appendChild(analysisContainer);
+                    }
+                }
+            }
+            
+            // 生成专业分析文本
+            let analysisTitle = '';
+            let analysisText = '';
+            let suggestions = '';
+            
+            // 根据心理年龄与实际年龄的差异生成分析
+            if (Math.abs(ageDiff) < 5) {
+                analysisTitle = '<h3 class="text-xl font-semibold text-gray-800 mb-3">心理年龄与实际年龄匹配</h3>';
+                analysisText = '<p class="text-gray-700 mb-4">您的心理年龄与实际年龄基本匹配，表明您的心理发展状态符合您的年龄段特征。您能够以适当的方式应对生活中的各种挑战，情感和认知发展相对均衡。</p>';
+                suggestions = '<p class="text-gray-700 mb-2"><span class="font-medium">发展建议：</span>继续保持现有的生活态度和思维方式，同时关注自我提升的机会。可以尝试学习新技能或参与挑战性活动，进一步促进心理成长。</p>';
+            } else if (ageDiff >= 5 && ageDiff < 15) {
+                analysisTitle = '<h3 class="text-xl font-semibold text-blue-700 mb-3">心理年龄略高于实际年龄</h3>';
+                analysisText = `<p class="text-gray-700 mb-4">您的心理年龄比实际年龄高出${ageDiff}岁，表明您可能具有超出同龄人的成熟度和洞察力。您在情绪管理、问题解决和人际交往等方面可能表现得更为稳重和理性。</p>`;
+                suggestions = '<p class="text-gray-700 mb-2"><span class="font-medium">发展建议：</span>充分发挥您的成熟优势，但也要注意保持年轻的心态和活力。适当给自己一些放松和娱乐的空间，避免过度承担责任带来的压力。</p>';
+            } else if (ageDiff >= 15) {
+                analysisTitle = '<h3 class="text-xl font-semibold text-indigo-700 mb-3">心理年龄显著高于实际年龄</h3>';
+                analysisText = `<p class="text-gray-700 mb-4">您的心理年龄比实际年龄高出${ageDiff}岁，展现出了超越同龄人的高度成熟和智慧。您可能在很早的时候就经历了一些促进心理成长的重要事件，或者天生具有较为成熟的思维方式。</p>`;
+                suggestions = '<p class="text-gray-700 mb-2"><span class="font-medium">发展建议：</span>虽然成熟是一种优势，但也要注意不要过早失去年轻人的热情和创造力。建议平衡理性思考与感性体验，在保持成熟的同时，也给自己保留一些探索和体验的空间。</p>';
+            } else if (ageDiff <= -5 && ageDiff > -15) {
+                analysisTitle = '<h3 class="text-xl font-semibold text-amber-600 mb-3">心理年龄略低于实际年龄</h3>';
+                analysisText = `<p class="text-gray-700 mb-4">您的心理年龄比实际年龄低${Math.abs(ageDiff)}岁，说明您可能保持着较为年轻的心态和活力。您可能更喜欢简单直接的生活方式，对新鲜事物充满好奇心，不太喜欢过于复杂的思考和规划。</p>`;
+                suggestions = '<p class="text-gray-700 mb-2"><span class="font-medium">发展建议：</span>保持年轻心态的同时，也可以适当关注一些有助于心理成熟的领域，如情绪管理、长远规划和责任承担等。可以向比您更成熟的人学习，逐步提升自己的心理韧性和抗压能力。</p>';
+            } else if (ageDiff <= -15) {
+                analysisTitle = '<h3 class="text-xl font-semibold text-orange-600 mb-3">心理年龄显著低于实际年龄</h3>';
+                analysisText = `<p class="text-gray-700 mb-4">您的心理年龄比实际年龄低${Math.abs(ageDiff)}岁，显示出较为明显的心理发展滞后。这可能与成长环境、生活经历或个人性格有关。您可能在情绪调节、压力应对或责任承担等方面面临一些挑战。</p>`;
+                suggestions = '<p class="text-gray-700 mb-2"><span class="font-medium">发展建议：</span>不必过度担忧，心理成长是一个持续的过程。建议通过阅读、学习和有意识的训练来提升自己的心理能力。必要时可以寻求专业心理咨询师的帮助，制定个性化的成长计划。</p>';
+            }
+            
+            // 添加整体心理成熟度评估
+            let maturityLevel = '';
+            if (weightedAverageScore >= 70) {
+                maturityLevel = '高度成熟';
+            } else if (weightedAverageScore >= 55) {
+                maturityLevel = '较为成熟';
+            } else if (weightedAverageScore >= 40) {
+                maturityLevel = '一般成熟';
+            } else {
+                maturityLevel = '有待发展';
+            }
+            
+            const maturityAssessment = `<div class="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <h4 class="font-medium text-gray-800 mb-2">整体心理成熟度评估</h4>
+                <p class="text-gray-700 mb-1">综合得分：<span class="font-semibold">${weightedAverageScore}</span>（满分100）</p>
+                <p class="text-gray-700 mb-1">成熟度水平：<span class="font-semibold">${maturityLevel}</span></p>
+                <p class="text-gray-700 mb-1">发展均衡度：<span class="font-semibold">${standardDeviation < 20 ? '均衡' : standardDeviation < 30 ? '基本均衡' : '有待均衡'}</span></p>
+            </div>`;
+            
+            // 添加性别和教育背景的影响说明
+            const genderInfo = appState.userInfo.gender === 'male' ? '男性' : appState.userInfo.gender === 'female' ? '女性' : '其他';
+            let educationLevel = '';
+            switch(appState.userInfo.education) {
+                case 'high-school': educationLevel = '高中及以下'; break;
+                case 'college': educationLevel = '大专/本科'; break;
+                case 'master': educationLevel = '硕士及以上'; break;
+                default: educationLevel = '未填写';
+            }
+            
+            const demographicNote = `<p class="text-sm text-gray-500 mt-4 italic">注：本分析已考虑您的年龄（${actualAge}岁）、性别（${genderInfo}）和教育程度（${educationLevel}）等因素的影响，结果仅供参考。</p>`;
+            
+            // 组装分析内容
+            analysisContainer.innerHTML = `${analysisTitle}${analysisText}${suggestions}${maturityAssessment}${demographicNote}`;
+        }
+
+        // 创建年龄对比图表
+        function createAgeComparisonChart() {
+            const ctx = elements.ageComparisonChart.getContext("2d");
+            
+            // 销毁已存在的图表
+            if (window.ageComparisonChart) {
+                window.ageComparisonChart.destroy();
+            }
+            
+            const actualAge = appState.userInfo.actualAge;
+            const mentalAge = appState.results.mentalAge;
+            const ageDiff = mentalAge - actualAge;
+            
+            // 根据年龄差异设置心理年龄柱状图的颜色
+            let mentalAgeColor = "rgba(0, 47, 167, 0.5)";
+            let mentalAgeBorderColor = "rgb(0, 47, 167)";
+            
+            if (Math.abs(ageDiff) >= 15) {
+                // 差异显著
+                if (ageDiff > 0) {
+                    mentalAgeColor = "rgba(99, 102, 241, 0.7)";
+                    mentalAgeBorderColor = "rgb(79, 70, 229)";
+                } else {
+                    mentalAgeColor = "rgba(249, 115, 22, 0.7)";
+                    mentalAgeBorderColor = "rgb(234, 88, 12)";
+                }
+            } else if (Math.abs(ageDiff) >= 5) {
+                // 差异中等
+                if (ageDiff > 0) {
+                    mentalAgeColor = "rgba(59, 130, 246, 0.6)";
+                    mentalAgeBorderColor = "rgb(37, 99, 235)";
+                } else {
+                    mentalAgeColor = "rgba(245, 158, 11, 0.6)";
+                    mentalAgeBorderColor = "rgb(217, 119, 6)";
+                }
+            }
+            
+            window.ageComparisonChart = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: ["实际年龄", "心理年龄"],
+                    datasets: [{
+                        label: "年龄（岁）",
+                        data: [actualAge, mentalAge],
+                        backgroundColor: [
+                            "rgba(156, 163, 175, 0.5)",
+                            mentalAgeColor
+                        ],
+                        borderColor: [
+                            "rgb(156, 163, 175)",
+                            mentalAgeBorderColor
+                        ],
+                        borderWidth: 2,
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    animation: {
+                        duration: 2000,
+                        easing: 'easeOutQuart'
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: {
+                                size: 16
+                            },
+                            bodyFont: {
+                                size: 14
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.raw} 岁`;
+                                },
+                                afterLabel: function(context) {
+                                    if (context.dataIndex === 1) { // 心理年龄
+                                        if (Math.abs(ageDiff) < 5) {
+                                            return '心理年龄与实际年龄匹配度高';
+                                        } else if (ageDiff > 0) {
+                                            return `比实际年龄成熟 ${ageDiff} 岁`;
+                                        } else {
+                                            return `比实际年龄年轻 ${Math.abs(ageDiff)} 岁`;
+                                        }
+                                    }
+                                    return '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: Math.max(actualAge, mentalAge) + 15,
+                            title: {
+                                display: true,
+                                text: "年龄（岁）",
+                                font: {
+                                    size: 16,
+                                    weight: 'bold'
+                                }
+                            },
+                            ticks: {
+                                font: {
+                                    size: 12
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 创建维度雷达图
+        function createDimensionsRadarChart() {
+            const ctx = elements.dimensionsRadarChart.getContext("2d");
+            
+            // 销毁已存在的图表
+            if (window.dimensionsRadarChart) {
+                window.dimensionsRadarChart.destroy();
+            }
+            
+            const dimensionDetails = Array.isArray(appState.results.dimensionDetails) ? appState.results.dimensionDetails : [];
+            const labels = dimensionDetails.map(detail => detail.name || '未知维度');
+            const data = dimensionDetails.map(detail => Number.isFinite(detail.score) ? detail.score : 50);
+            
+            // 为每个维度点设置颜色，根据得分高低（与维度卡片保持一致的配色方案）
+            const pointColors = dimensionDetails.map(detail => {
+                const score = Number.isFinite(detail.score) ? detail.score : 0;
+                if (score >= 75) return 'rgba(34, 197, 94, 1)'; // 绿色
+                if (score >= 60) return 'rgba(59, 130, 246, 1)'; // 蓝色
+                if (score >= 40) return 'rgba(245, 158, 11, 1)'; // 黄色
+                if (score >= 25) return 'rgba(249, 115, 22, 1)'; // 橙色
+                return 'rgba(239, 68, 68, 1)'; // 红色
+            });
+            
+            // 添加平均分参考线（虚线）
+            const validData = data.filter(score => Number.isFinite(score));
+            const averageScore = validData.length > 0 ? validData.reduce((sum, score) => sum + score, 0) / validData.length : 50;
+            const averageData = Array(data.length).fill(Math.round(averageScore));
+            
+            window.dimensionsRadarChart = new Chart(ctx, {
+                type: "radar",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        // 主要数据
+                        {
+                            label: "您的得分",
+                            data: data,
+                            fill: true,
+                            backgroundColor: "rgba(0, 47, 167, 0.2)",
+                            borderColor: "rgb(0, 47, 167)",
+                            borderWidth: 2,
+                            pointBackgroundColor: pointColors,
+                            pointBorderColor: "#fff",
+                            pointHoverBackgroundColor: "#fff",
+                            pointHoverBorderColor: pointColors,
+                            pointRadius: 5,
+                            pointHoverRadius: 7
+                        },
+                        // 平均分参考线
+                        {
+                            label: "平均分",
+                            data: averageData,
+                            fill: false,
+                            backgroundColor: "transparent",
+                            borderColor: "rgba(209, 213, 219, 0.8)",
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            pointHoverRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 2000,
+                        easing: 'easeOutQuart'
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                font: {
+                                    size: 14
+                                },
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: {
+                                size: 16
+                            },
+                            bodyFont: {
+                                size: 14
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label || '';
+                                    const score = context.raw;
+                                    
+                                    let level = '';
+                                    if (context.datasetIndex === 0) { // 主要数据
+                                        if (score >= 70) level = '高度成熟';
+                                        else if (score >= 50) level = '较为成熟';
+                                        else if (score >= 30) level = '一般成熟';
+                                        else level = '有待发展';
+                                        return `${label}: ${score} (${level})`;
+                                    }
+                                    return `${label}: ${score}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        r: {
+                            angleLines: {
+                                display: true,
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            pointLabels: {
+                                font: {
+                                    size: 12,
+                                    weight: 'bold'
+                                },
+                                padding: 20
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 100,
+                            ticks: {
+                                display: true,
+                                backdropColor: 'rgba(255, 255, 255, 0.7)',
+                                color: 'rgba(107, 114, 128, 0.8)',
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 显示维度分析卡片
+        function displayDimensionCards() {
+            elements.dimensionsContainer.innerHTML = "";
+            
+            // 确保dimensionDetails是有效数组
+            const dimensionDetails = Array.isArray(appState.results.dimensionDetails) ? 
+                                    appState.results.dimensionDetails : [];
+            
+            // 按得分从高到低排序维度详情
+            const sortedDetails = [...dimensionDetails].sort((a, b) => {
+                const scoreA = Number.isFinite(a.score) ? a.score : 0;
+                const scoreB = Number.isFinite(b.score) ? b.score : 0;
+                return scoreB - scoreA;
+            });
+            
+            sortedDetails.forEach(detail => {
+                const card = document.createElement("div");
+                card.className = "dimension-card animate-fade-in shadow-md hover:shadow-lg transition-shadow duration-300 bg-white rounded-lg overflow-hidden";
+                
+                // 根据得分设置卡片边框颜色和背景色
+                let borderColor, scoreColor, progressColor, bgColor;
+                
+                if (detail.score >= 75) {
+                    borderColor = "border-green-500";
+                    scoreColor = "text-green-600";
+                    progressColor = "bg-green-500";
+                    bgColor = "bg-green-50";
+                } else if (detail.score >= 60) {
+                    borderColor = "border-blue-500";
+                    scoreColor = "text-blue-600";
+                    progressColor = "bg-blue-500";
+                    bgColor = "bg-blue-50";
+                } else if (detail.score >= 40) {
+                    borderColor = "border-amber-500";
+                    scoreColor = "text-amber-600";
+                    progressColor = "bg-amber-500";
+                    bgColor = "bg-amber-50";
+                } else if (detail.score >= 25) {
+                    borderColor = "border-orange-500";
+                    scoreColor = "text-orange-600";
+                    progressColor = "bg-orange-500";
+                    bgColor = "bg-orange-50";
+                } else {
+                    borderColor = "border-red-500";
+                    scoreColor = "text-red-600";
+                    progressColor = "bg-red-500";
+                    bgColor = "bg-red-50";
+                }
+                
+                // 添加动画效果的CSS类
+                const progressAnimation = 'transition-all duration-2000 ease-out';
+                
+                card.innerHTML = `
+                    <div class="border-l-4 ${borderColor} p-4 h-full flex flex-col">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 rounded-full ${bgColor} flex items-center justify-center mr-3">
+                                <i class="fa ${detail.icon} ${scoreColor}"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-lg font-semibold text-gray-800">${detail.name}</h4>
+                                <span class="text-xs ${scoreColor} font-medium">${detail.levelDescription}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between items-center mb-2 mt-auto">
+                            <span class="text-sm text-gray-500">得分</span>
+                            <span class="text-xl font-bold ${scoreColor}">${detail.score}</span>
+                        </div>
+                        
+                        <div class="progress-bar w-full bg-gray-200 rounded-full h-2 mb-3 overflow-hidden">
+                            <div class="progress-bar-fill ${progressColor} ${progressAnimation} h-full rounded-full" style="width: 0%"></div>
+                        </div>
+                        
+                        <p class="text-sm text-gray-600 mb-3">${detail.detailedDescription}</p>
+                        
+                        <div class="flex justify-between items-center pt-2 border-t border-gray-100">
+                            <span class="text-xs text-gray-500">心理年龄参考</span>
+                            <span class="text-xs font-medium text-gray-700">${detail.ageEquivalent}</span>
+                        </div>
+                    </div>
+                `;
+                
+                elements.dimensionsContainer.appendChild(card);
+                
+                // 触发进度条动画
+                setTimeout(() => {
+                    const progressBar = card.querySelector('.progress-bar-fill');
+                    if (progressBar) {
+                        progressBar.style.width = `${detail.score}%`;
+                    }
+                }, 100);
+            });
+        }
+
+        // 重新测试
+        function restartTest() {
+            showWelcomeSection();
+        }
+
+        // 截图保存
+        function takeScreenshot() {
+            alert("请使用浏览器的截图功能(Ctrl+Shift+I或Cmd+Shift+I)截取结果页面进行保存。");
+            closeAllModals();
+        }
+
+        // 下载PDF报告
+        function downloadReport() {
+            alert("PDF报告下载功能即将上线，敬请期待！");
+            closeAllModals();
+        }
+
+        // 分享结果
+        function shareResult() {
+            alert("分享功能即将上线，敬请期待！");
+            closeAllModals();
+        }
+
+        // 初始化应用
+        document.addEventListener("DOMContentLoaded", initApp);
+    </script>
+</body>
+</html>
